@@ -1,0 +1,11 @@
+{
+  "pitch": -5.0,
+  "robotHz": 0.0,
+  "distortion": 0.0,
+  "echoDelayMs": 0,
+  "echoFeedback": 0.3,
+  "echoMix": 0.5,
+  "highpassHz": 0,
+  "lowpassHz": 0,
+  "gain": 1.0
+}

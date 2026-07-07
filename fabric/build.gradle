@@ -1,0 +1,110 @@
+plugins {
+    id 'java'
+    // Loom for the post-mojmap-transition era ("-remap" = classic remapping toolchain,
+    // still used for 1.21.11). https://fabricmc.net/develop/
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = "${mod_version}"
+group = "${mod_group}"
+
+base {
+    archivesName = "${mod_id}-fabric-${minecraft_version}"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+// The bulk of the mod lives in common/ and is compiled once per loader.
+sourceSets.main.java.srcDir rootProject.file('common/src/main/java')
+sourceSets.main.resources.srcDir rootProject.file('common/src/main/resources')
+
+repositories {
+    mavenCentral()
+    // Simple Voice Chat plugin API
+    maven { url = 'https://maven.maxhenkel.de/repository/public' }
+    // Simple Voice Chat mod jar (dev runtime) via Modrinth maven
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+
+loom {
+    mods {
+        rvcvc {
+            sourceSet sourceSets.main
+        }
+    }
+
+    runs {
+        client {
+            client()
+            runDir "../run/fabric-client"
+
+            // Same CUDA/cuDNN PATH fix as the NeoForge run — see neoforge/build.gradle.
+            def cudaBin = 'C:\\Program Files\\NVIDIA GPU Computing Toolkit\\CUDA\\v12.6\\bin'
+            def cudnnBin = 'C:\\Program Files\\NVIDIA\\CUDNN\\v9.24\\bin\\12.9\\x64'
+            if (file(cudnnBin).exists()) {
+                environmentVariable 'PATH', cudnnBin + ';' + cudaBin + ';' + System.getenv('PATH')
+            }
+        }
+    }
+}
+
+configurations {
+    // Resolved copy of the full ORT jar; only its pure-Java classes go into our jar.
+    ortApi
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    // Same mappings as NeoForge (official Mojang), so common/ compiles identically.
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    // --- Simple Voice Chat plugin API: compile against it, do NOT bundle it. ---
+    // Plain compileOnly (not mod*): the API jar has no Minecraft references to remap.
+    compileOnly "de.maxhenkel.voicechat:voicechat-api:${voicechat_api_version}"
+
+    // The actual SVC mod: on the compile classpath for RvcScreenHooks (VoiceChatScreen)
+    // and loaded as a mod in the dev run.
+    modCompileOnly "maven.modrinth:simple-voice-chat:fabric-${voicechat_mod_version}"
+    modLocalRuntime "maven.modrinth:simple-voice-chat:fabric-${voicechat_mod_version}"
+
+    // --- ONNX Runtime (GPU / CUDA) ---
+    // The full jar is ~550 MB of native libraries — over Modrinth's 500 MiB file limit —
+    // so it is NOT bundled. We ship only its small pure-Java API classes (MIT licensed,
+    // see the jar {} block); the natives are downloaded into config/rvcvc/base/ on first
+    // use by com.rvcvc.setup (RuntimeSetup + DownloadManager, AiSetupScreen GUI).
+    compileOnly "com.microsoft.onnxruntime:onnxruntime_gpu:${onnxruntime_version}"
+    ortApi "com.microsoft.onnxruntime:onnxruntime_gpu:${onnxruntime_version}"
+    // Dev runs keep the full jar on the classpath so natives load the old way (plus the
+    // CUDA/cuDNN PATH entries in loom.runs above) without downloading anything.
+    localRuntime "com.microsoft.onnxruntime:onnxruntime_gpu:${onnxruntime_version}"
+}
+
+jar {
+    // Embed the ORT Java API classes (ai.onnxruntime.*) but none of the ~1.7 GB natives.
+    from(configurations.ortApi.collect { zipTree(it) }) {
+        include 'ai/onnxruntime/**'
+        exclude 'ai/onnxruntime/native/**'
+    }
+}
+
+processResources {
+    // Only ship the loader manifest this build owns; the NeoForge one comes from its module.
+    exclude 'META-INF/neoforge.mods.toml'
+
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}

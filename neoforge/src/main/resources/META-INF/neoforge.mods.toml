@@ -1,0 +1,40 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "rvcvc"
+version = "0.1.0"
+displayName = "RVC Voice Chat"
+authors = "SarusM"
+description = '''
+Real-time AI voice changer add-on for Simple Voice Chat.
+Runs RVC voice-conversion models (ONNX, CUDA) on your outgoing microphone audio.
+Drop exported voices into config/rvcvc/voices/ to use them in-game.
+'''
+
+# --- Dependencies ---
+
+[[dependencies.rvcvc]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.11,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.rvcvc]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.11,1.22)"
+ordering = "NONE"
+side = "CLIENT"
+
+# Simple Voice Chat must be present — we hook its client plugin API.
+# SVC reports its version MC-prefixed (e.g. "1.21.11-2.6.20"), which NeoForge parses
+# with major=1. So we just require any SVC on this MC line rather than "[2.6,)".
+[[dependencies.rvcvc]]
+modId = "voicechat"
+type = "required"
+versionRange = "[1,)"
+ordering = "AFTER"
+side = "CLIENT"

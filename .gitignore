@@ -1,0 +1,18 @@
+.gradle/
+build/
+run/
+*.classpath
+*.project
+.settings/
+.idea/
+*.iml
+out/
+# Voice models are big and user-supplied — never commit them.
+*.onnx
+*.pth
+*.index
+
+# Local-only publishing tooling and docs — kept on disk, never in the public repo.
+voice-dist/
+tools/
+modrinth-description.md

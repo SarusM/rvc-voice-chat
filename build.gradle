@@ -1,0 +1,3 @@
+// Root project: no build logic of its own. The mod is built twice from the shared
+// sources in common/ — see neoforge/build.gradle and fabric/build.gradle.
+// `gradlew build` produces both jars (neoforge/build/libs and fabric/build/libs).

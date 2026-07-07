@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "rvcvc",
+  "version": "${version}",
+  "name": "RVC Voice Chat",
+  "description": "Real-time AI voice changer add-on for Simple Voice Chat. Runs RVC voice-conversion models (ONNX, CUDA) on your outgoing microphone audio. Drop exported voices into config/rvcvc/voices/ to use them in-game.",
+  "authors": [
+    "SarusM"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.rvcvc.fabric.RvcVoiceChatFabric"
+    ],
+    "voicechat": [
+      "com.rvcvc.RvcVoiceChatPlugin"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "fabric-api": "*",
+    "minecraft": "~1.21.11",
+    "voicechat": "*"
+  }
+}
